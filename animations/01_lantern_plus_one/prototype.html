@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анимация 01: плюс один фонарик</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#15161c;color:#e9eaf0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;gap:22px;padding:28px 16px}
+h1{font-size:18px;margin:0}p{margin:0;color:#9aa0b4;text-align:center;max-width:560px}
+.scene{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center}
+.card{position:relative;width:328px;height:322px;padding:17px;overflow:hidden;border-radius:20px;background:#0b0a1c;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:16px;line-height:20px;letter-spacing:-.003em;font-family:"SF Pro Display",-apple-system,Roboto,sans-serif}
+.head{display:flex;justify-content:space-between;font-weight:500}.head b{font-weight:400}
+.row{position:relative;height:36px;margin-top:8px}.sub{margin-top:8px;font-size:14px;line-height:18px;color:#a7aabd}
+.slot{position:absolute;top:0;width:24px;height:36px}.slot>*{position:absolute;left:0;top:0;display:block}.slot svg{display:block}
+.halo{left:-14px!important;top:-8px!important;opacity:0}
+.on{filter:drop-shadow(0 0 5px rgba(255,199,77,.7))}.bright{filter:brightness(1.3) drop-shadow(0 0 7px rgba(255,199,77,.83));opacity:0}
+.lim #sub,.lim #cnt{color:#feb423}.lim .ph{color:#5e617b}
+.low{position:absolute;left:17px;top:117px;width:294px}.low div{border-radius:12px;height:52px;background:#171933;font-weight:500;font-size:18px;line-height:52px}.low b{display:block;font-weight:600;height:28px}.low .ph{padding-left:16px}.low .btn{margin-top:10px;border-radius:26px;text-align:center;color:#5e617b;font-weight:600}.low a{display:block;margin-top:10px;line-height:44px;text-align:center;color:#15cb66;font-weight:500}
+.zoom{width:220px;height:220px;border-radius:20px;background:#0b0a1c;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;overflow:hidden}
+.zoom .slot{position:relative;transform:scale(4)}
+.ctl{width:min(572px,100%);display:grid;gap:12px}.line{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+button,select{font:inherit;color:inherit;background:#2a2c37;border:1px solid #3b3e4c;border-radius:7px;padding:6px 12px;cursor:pointer}
+#play{background:#e0a53a;border-color:#e0a53a;color:#1b1405;font-weight:600}:focus-visible{outline:2px solid #f3bf57;outline-offset:2px}
+input[type=range]{flex:1;min-width:160px;accent-color:#e0a53a}output{font-variant-numeric:tabular-nums;color:#cfd3e2}#t{width:62px;text-align:right}
+label{display:flex;gap:6px;align-items:center}
+</style></head><body>
+<h1>Плюс один фонарик и волна на «10 из 10»</h1>
+<p>Одобренная анимация счётчика «Коды сегодня». Чтобы увидеть волну на «10 из 10», выберите «Было кодов: 9». Справа тот же фонарик в четыре раза крупнее. Параметры — в README.md рядом.</p>
+<div class="scene">
+ <div class="card" id="card"><div class="head"><span id="ttl"></span><b id="cnt"></b></div><div class="row" id="row"></div><div class="sub" id="sub"></div><div class="low" id="low"><b>Введите код из-под крышки</b><div class="ph">_ _ _ _ _ _ _ _ _</div><div class="btn">Отправить код</div><a>Не читается код или есть вопрос?</a></div></div>
+ <div class="zoom"><div class="slot" id="big"></div></div>
+</div>
+<div class="ctl">
+ <div class="line"><button id="play">Повторить</button>
+  <label>Было кодов <select id="from"></select></label>
+  <label>Скорость <select id="spd"><option value="1">100%</option><option value=".5">50%</option><option value=".25">25%</option><option value=".1">10%</option></select></label>
+  <label><input type="checkbox" id="red">Уменьшение движения</label></div>
+ <div class="line"><input type="range" id="scrub" min="0" max="700" value="0" aria-label="Момент анимации, мс"><output id="t">0 мс</output></div>
+ <div class="line"><output id="vals"></output></div>
+</div>
+<script>
+// ПАРАМЕТРЫ — те же, что в README.md
+const ON={dur:350,ease:[.4,0,.2,1]}, HALO={dur:700,ease:[.42,0,.58,1],peakAt:.35,peak:.9};
+// волна и переход в «Лимит сегодня исчерпан» — только на десятом коде
+const WAVE={start:550,step:40,dur:450,ease:[.42,0,.58,1]}, LIMIT={start:550,shift:18,shiftDur:250,textDur:200,ease:[.2,0,0,1]};
+const total=()=>+$('from').value===9?WAVE.start+9*WAVE.step+WAVE.dur:HALO.dur;
+const OFF_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="36" viewBox="0 0 24 36" fill="none"><g opacity="0.28"><path d="M12 0V4" stroke="#FFFFFF" stroke-width="1.5"/><path d="M7.44721 5.10557C7.786 4.428 8.47852 4 9.23607 4H14.7639C15.5215 4 16.214 4.428 16.5528 5.10557L18 8H6L7.44721 5.10557Z" fill="#FFFFFF"/><path d="M6 8H18L20 14V24L18 30H6L4 24V14L6 8Z" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 30H18L16.5937 32.1094C16.2228 32.6658 15.5983 33 14.9296 33H9.07037C8.40166 33 7.7772 32.6658 7.40627 32.1094L6 30Z" fill="#FFFFFF"/></g></svg>`, ON_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="36" viewBox="0 0 24 36" fill="none"><path d="M12 0V4" stroke="#FEB423" stroke-width="1.5" stroke-linecap="round"/><path d="M7.44721 5.10557C7.786 4.428 8.47852 4 9.23607 4H14.7639C15.5215 4 16.214 4.428 16.5528 5.10557L18 8H6L7.44721 5.10557Z" fill="#FEB423"/><path d="M6 8H18L20 14V24L18 30H6L4 24V14L6 8Z" fill="#FFD27A" stroke="#FEB423" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 22.8687C13.4244 22.8687 14.5791 21.1366 14.5791 19C14.5791 16.8634 13.4244 15.1313 12 15.1313C10.5756 15.1313 9.4209 16.8634 9.4209 19C9.4209 21.1366 10.5756 22.8687 12 22.8687Z" fill="#FFF6D6"/><path d="M7 14H17M7 24H17" stroke="#B9821F" stroke-linecap="round"/><path d="M6 30H18L16.5937 32.1094C16.2228 32.6658 15.5983 33 14.9296 33H9.07037C8.40166 33 7.7772 32.6658 7.40627 32.1094L6 30Z" fill="#FEB423"/><circle cx="12" cy="34.6" r="1.2" fill="#FEB423"/></svg>`, HALO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52"><defs><radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="26" cy="26" r="26"><stop offset="0" stop-color="#FFE296" stop-opacity="0.8"/><stop offset="1" stop-color="#FFB43C" stop-opacity="0"/></radialGradient></defs><circle cx="26" cy="26" r="26" fill="url(#halo)"/></svg>`;
+const $=i=>document.getElementById(i);
+function bezier(x,[x1,y1,x2,y2]){let a=0,b=1,t;for(let i=0;i<40;i++){t=(a+b)/2;3*t*(1-t)**2*x1+3*t*t*(1-t)*x2+t**3<x?a=t:b=t}return 3*t*(1-t)**2*y1+3*t*t*(1-t)*y2+t**3}
+const onOpacity=ms=>ms<=0?0:ms>=ON.dur?1:bezier(ms/ON.dur,ON.ease);
+function haloOpacity(ms){if(ms<=0||ms>=HALO.dur)return 0;const p=bezier(ms/HALO.dur,HALO.ease);return HALO.peak*(p<HALO.peakAt?p/HALO.peakAt:(1-p)/(1-HALO.peakAt))}
+const inner=`<div class="halo">${HALO_SVG}</div><div class="off">${OFF_SVG}</div><div class="on">${ON_SVG}</div><div class="bright">${ON_SVG}</div>`;
+$('row').innerHTML=Array.from({length:10},(_,i)=>`<div class="slot" style="left:${i*30}px">${inner}</div>`).join('');$('big').innerHTML=inner;
+$('from').innerHTML=Array.from({length:10},(_,i)=>`<option${i===3?' selected':''}>${i}</option>`).join('');
+const slots=[...$('row').children];let raf,timer;
+const ramp=(ms,from,dur,ease)=>ms<=from?0:ms>=from+dur?1:bezier((ms-from)/dur,ease);
+function brightOpacity(ms,i){const p=ramp(ms,WAVE.start+i*WAVE.step,WAVE.dur,WAVE.ease);return 1-Math.abs(2*p-1)}
+function set(s,on,halo,br){s.querySelector('.bright').style.opacity=br;s.querySelector('.on').style.opacity=on;s.querySelector('.halo').style.opacity=halo}
+function render(ms){const n=+$('from').value,o=onOpacity(ms),h=haloOpacity(ms);
+ const last=n===9,lim=last&&ms>=LIMIT.start,br=i=>last?brightOpacity(ms,i):0;
+ slots.forEach((s,i)=>i===n?set(s,o,h,br(i)):set(s,i<n?1:0,0,br(i)));set($('big'),o,h,br(9));
+ const y=last?LIMIT.shift*ramp(ms,LIMIT.start,LIMIT.shiftDur,LIMIT.ease):0;
+ $('card').classList.toggle('lim',lim);$('card').style.height=322+y+'px';$('low').style.transform=`translateY(${y}px)`;
+ $('ttl').textContent=lim?'Лимит сегодня исчерпан':'Коды сегодня';$('sub').textContent=lim?'Новые коды можно ввести с 00:00. Сохраните крышки':'Обновится в 00:00';
+ $('sub').style.opacity=lim?ramp(ms,LIMIT.start,LIMIT.textDur,LIMIT.ease):1;
+ $('cnt').textContent=(ms<0?n:n+1)+' из 10';const m=Math.max(0,Math.round(ms));$('scrub').max=total();$('scrub').value=m;$('t').textContent=m+' мс';
+ $('vals').textContent=`Зажжённый фонарик: ${Math.round(o*100)}% · вспышка: ${Math.round(h*100)}%`+(last&&ms>=WAVE.start&&ms<WAVE.start+150?' · ВИБРАЦИЯ':'')+(last?` · яркий слой, фонарики 1–10: ${slots.map((_,i)=>Math.round(br(i)*100)).join(' ')}`:'')}
+function play(){cancelAnimationFrame(raf);clearTimeout(timer);render(-1);let buzzed=false;
+ timer=setTimeout(()=>{if($('red').checked)return render(total());const t0=performance.now(),k=+$('spd').value;
+  (function f(now){const ms=Math.min(total(),Math.max(0,(now-t0)*k));render(ms);
+   if(!buzzed&&+$('from').value===9&&ms>=WAVE.start){buzzed=true;navigator.vibrate?.(15)} // в браузере — только Android; в приложении системный лёгкий отклик
+   if(ms<total())raf=requestAnimationFrame(f)})(t0)},500)} // 500 мс — пауза только для показа
+$('play').onclick=$('from').onchange=$('spd').onchange=$('red').onchange=play;
+$('scrub').oninput=e=>{cancelAnimationFrame(raf);clearTimeout(timer);render(+e.target.value)};
+$('red').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const h=new URLSearchParams(location.hash.slice(1));if(h.has('t')){if(h.has('from'))$('from').value=h.get('from');render(+h.get('t'))}else play();
+</script></body></html>
